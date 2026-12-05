@@ -176,8 +176,8 @@ terminam.
 Nesta máquina o CLI está em:
 
 ```
-/home/fabio/Documentos/Projeto Padrão/.venv/bin/esteira
+/home/fabio/Documentos/esteira/.venv/bin/esteira
 ```
 
 e também em `~/.local/bin/esteira` (symlink). O projeto de referência e o
-README completo ficam em `/home/fabio/Documentos/Projeto Padrão`.
+README completo ficam em `/home/fabio/Documentos/esteira`.

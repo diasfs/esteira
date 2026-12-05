@@ -13,6 +13,3 @@ htmlcov/
 
 # Esteira runtime state
 .esteira/
-
-# Local skill unrelated to Esteira (kept out of this repository)
-agents/skills/ubuntu-debloat/

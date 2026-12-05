@@ -56,7 +56,7 @@ diretório no config global do OpenCode (`~/.config/opencode/opencode.json`):
 
 ```jsonc
 {
-  "skills": ["/caminho/para/Projeto Padrão/.opencode/skills"]
+  "skills": ["/caminho/para/esteira/.opencode/skills"]
 }
 ```
 
@@ -235,8 +235,13 @@ terminam.
 ## Desenvolvimento
 
 ```bash
-.venv/bin/python -m pytest -q
+uv sync --extra dev      # cria/atualiza .venv a partir do uv.lock
+uv run pytest -q
+uv run ruff check esteira tests
 ```
+
+O `uv.lock` é versionado para instalações reproduzíveis. O CI roda a mesma
+suíte em Python 3.11, 3.12 e 3.13.
 
 Estrutura:
 
