@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ task.id }} · Esteira{% endblock %}
+{% block counts %}
+  <div class="counts">
+    <span class="pill {{ task.status.value }}">{{ task.status.value }}</span>
+    <a class="badge" href="/">← board</a>
+  </div>
+{% endblock %}
+{% block content %}
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <div class="muted">{{ task.id }}{% if task.parent_id %} · subtask of <a href="/tasks/{{ task.parent_id }}">{{ task.parent_id }}</a>{% endif %}{% if task.is_parent %} · parent task{% endif %}</div>
+        <h2 style="font-size:20px;margin:4px 0">{{ task.title }}</h2>
+      </div>
+      <span class="pill {{ task.status.value }}">{{ task.status.value }}</span>
+    </div>
+
+    <div class="row" style="margin:12px 0">
+      {% if task.status.value == "backlog" %}
+        <form method="post" action="/tasks/{{ task.id }}/ready"><button class="ghost">Move to ready</button></form>
+      {% endif %}
+      {% if task.status.value in ("ready", "blocked") %}
+        <form method="post" action="/tasks/{{ task.id }}/retry"><button class="ghost">Reset &amp; retry</button></form>
+      {% endif %}
+      {% if task.status.value == "review" %}
+        <form method="post" action="/tasks/{{ task.id }}/approve"><button class="ok">Approve &amp; merge</button></form>
+      {% endif %}
+      <form method="post" action="/tasks/{{ task.id }}/delete" onsubmit="return confirm('Delete {{ task.id }}?')">
+        <button class="danger">Delete</button>
+      </form>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <div class="muted">Description</div>
+        <div class="desc">{{ task.description or "(none)" }}</div>
+        {% if task.acceptance %}
+          <div class="muted" style="margin-top:12px">Acceptance</div>
+          <ul>{% for item in task.acceptance %}<li>{{ item }}</li>{% endfor %}</ul>
+        {% endif %}
+        <div class="muted" style="margin-top:12px">Dependencies</div>
+        <div>{{ task.depends_on|join(", ") or "(none)" }}</div>
+      </div>
+      <div>
+        <div class="muted">Pipeline</div>
+        <div>attempts: {{ task.attempts }}/{{ task.max_attempts }}</div>
+        <div>priority: {{ task.priority }}</div>
+        <div>branch: <code>{{ task.branch or "—" }}</code></div>
+        <div>worktree: <code>{{ task.worktree or "—" }}</code></div>
+        {% if task.merge_sha %}<div>merge: <code>{{ task.merge_sha }}</code></div>{% endif %}
+        {% if task.review_notes %}<div style="margin-top:8px">notes: {{ task.review_notes }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if task.status.value == "blocked" %}
+    <div class="panel">
+      <h2>Needs you</h2>
+      {% if task.questions %}
+        <div class="questions">
+          {% for question in task.questions %}<p>{{ question }}</p>{% endfor %}
+        </div>
+      {% endif %}
+      <form class="stack" method="post" action="/tasks/{{ task.id }}/answer">
+        <label for="answer">Your answer (one line per question)</label>
+        <textarea id="answer" name="answer" rows="3" required></textarea>
+        <div><button type="submit">Answer &amp; resume</button></div>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if task.status.value == "review" %}
+    <div class="panel">
+      <h2>Review</h2>
+      {% if task.review_notes %}<p class="muted">{{ task.review_notes }}</p>{% endif %}
+      <form method="post" action="/tasks/{{ task.id }}/recheck" style="margin-bottom:12px">
+        <button class="ghost">Retry automatic review</button>
+      </form>
+      <form class="stack" method="post" action="/tasks/{{ task.id }}/reject">
+        <label for="reason">Reject with feedback (the agent will retry)</label>
+        <textarea id="reason" name="reason" rows="2"></textarea>
+        <div><button class="danger" type="submit">Request changes</button></div>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if task.is_parent %}
+    <div class="panel">
+      <h2>Subtasks</h2>
+      {% if children %}
+        <ul>
+          {% for child in children %}
+            <li><a href="/tasks/{{ child.id }}">{{ child.id }}</a> — {{ child.title }} <span class="pill {{ child.status.value }}">{{ child.status.value }}</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}<div class="empty">No subtasks yet.</div>{% endif %}
+    </div>
+  {% endif %}
+
+  {% if task.qa_output %}
+    <div class="panel">
+      <h2>QA / agent output</h2>
+      <pre>{{ task.qa_output }}</pre>
+    </div>
+  {% endif %}
+
+  {% if diff %}
+    <div class="panel">
+      <h2>{% if task.status.value == "done" %}Merged diff{% else %}Diff ({{ cfg.base_branch }}...{{ task.branch }}){% endif %}</h2>
+      <pre>{{ diff }}</pre>
+    </div>
+  {% endif %}
+
+  <div class="panel">
+    <h2>Timeline</h2>
+    <ul class="events">
+      {% for event in events|reverse %}
+        <li>
+          <span class="when">{{ event.ts[11:19] }}</span>
+          <b>{{ event.kind }}</b> <span class="muted">{{ event.message }}</span>
+        </li>
+      {% else %}
+        <li class="empty">No events yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endblock %}

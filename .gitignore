@@ -1,0 +1,18 @@
+# Python / tooling
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Esteira runtime state
+.esteira/
+
+# Local skill unrelated to Esteira (kept out of this repository)
+agents/skills/ubuntu-debloat/

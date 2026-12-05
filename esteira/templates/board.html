@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Esteira · board{% endblock %}
+{% block counts %}
+  <div class="counts">
+    {% for status in columns %}
+      <span class="badge">{{ status.value }} <b>{{ counts[status.value] }}</b></span>
+    {% endfor %}
+  </div>
+{% endblock %}
+{% block content %}
+  <details class="add" {% if counts.backlog == 0 and counts.ready == 0 %}open{% endif %}>
+    <summary>+ New task</summary>
+    <form class="stack" method="post" action="/tasks">
+      <div>
+        <label for="title">Title</label>
+        <input id="title" name="title" required placeholder="Short, imperative title">
+      </div>
+      <div>
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3" placeholder="What must be done, context, constraints"></textarea>
+      </div>
+      <div class="grid2">
+        <div>
+          <label for="acceptance">Acceptance criteria (one per line)</label>
+          <textarea id="acceptance" name="acceptance" rows="3"></textarea>
+        </div>
+        <div>
+          <label for="depends_on">Depends on (comma-separated ids)</label>
+          <input id="depends_on" name="depends_on" placeholder="T-001, T-002">
+          <label for="priority">Priority (higher first)</label>
+          <input id="priority" name="priority" type="number" value="0">
+        </div>
+      </div>
+      <div><button type="submit">Add to backlog</button></div>
+    </form>
+  </details>
+
+  <div class="board">
+    {% for status in columns %}
+      <section class="column">
+        <h2><span class="pill {{ status.value }}">{{ status.value }}</span><span>{{ grouped[status]|length }}</span></h2>
+        {% for task in grouped[status] %}
+          <a class="card" href="/tasks/{{ task.id }}">
+            <div class="id">{{ task.id }}{% if task.is_parent %} · parent{% endif %}{% if task.parent_id %} · {{ task.parent_id }}{% endif %}</div>
+            <div class="title">{{ task.short_title }}</div>
+            <div class="meta">
+              {% if task.priority %}<span>p{{ task.priority }}</span>{% endif %}
+              {% if task.attempts %}<span>try {{ task.attempts }}/{{ task.max_attempts }}</span>{% endif %}
+              {% if task.questions %}<span>{{ task.questions|length }} question(s)</span>{% endif %}
+              {% if task.depends_on %}<span>deps {{ task.depends_on|join(", ") }}</span>{% endif %}
+              <span>{{ task.updated_at[11:16] }}</span>
+            </div>
+          </a>
+        {% else %}
+          <div class="empty">—</div>
+        {% endfor %}
+      </section>
+    {% endfor %}
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <h2>Recent activity</h2>
+    <ul class="events">
+      {% for event in events|reverse %}
+        <li>
+          <span class="when">{{ event.ts[11:19] }}</span>
+          {% if event.task_id %}<a href="/tasks/{{ event.task_id }}">{{ event.task_id }}</a>{% endif %}
+          <b>{{ event.kind }}</b> <span class="muted">{{ event.message }}</span>
+        </li>
+      {% else %}
+        <li class="empty">No activity yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endblock %}

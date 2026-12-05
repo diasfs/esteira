@@ -1,0 +1,66 @@
+# Template de esteira.yaml.
+# Copie para a raiz do repositório e ajuste. `esteira init` gera uma versão
+# detectando os comandos de QA; este arquivo serve de referência completa.
+#
+# O comando do agente é dividido como uma linha de shell (aspas funcionam) e
+# aceita `~` e variáveis de ambiente, ex.:
+#   command: "~/.config/ai.opencode.desktop/cli/2.4.4-x64/opencode-cli run --auto --model opencode/..."
+# O prompt é sempre acrescentado como último argumento.
+
+repo: .
+base_branch: main
+state_dir: .esteira
+
+# Intervalo do daemon entre verificações da fila.
+poll_seconds: 5
+
+# Quantos workers simultâneos. Cada worker pega uma tarefa por vez.
+max_parallel: 1
+
+# Tentativas por tarefa antes de ir para `blocked`.
+max_attempts: 3
+
+agent:
+  # opencode | dsh | shell
+  kind: opencode
+  # null usa o padrão do kind (`opencode run`, `dsh headless`).
+  # Para opencode, `--auto` evita prompts de permissão em runs não interativos.
+  command: "opencode run --auto"
+  timeout_seconds: 1800
+
+planner:
+  # Divide tarefas grandes em subtarefas (DAG) ou pede informação humana.
+  enabled: true
+  max_subtasks: 8
+  timeout_seconds: 300
+  # Use um agente somente-leitura para o planner não editar arquivos.
+  command: "opencode run --agent plan --auto"
+
+qa:
+  # Lista de comandos (argv). Qualquer exit != 0 reprova e volta para building.
+  commands:
+    - ["python", "-m", "pytest", "-q"]
+    - ["ruff", "check", "src", "tests"]
+  timeout_seconds: 900
+  # true exige que ao menos um comando rode; false permite QA vazio.
+  required: true
+
+review:
+  # auto: segundo agente avalia o diff. human: espera `esteira approve`.
+  mode: auto
+  timeout_seconds: 600
+  # Override opcional; use um agente que não edite arquivos.
+  command: "opencode run --agent plan --auto"
+
+merge:
+  # merge (--no-ff) | squash
+  strategy: merge
+  # false por padrão: nada é enviado ao remoto.
+  push: false
+  remote: origin
+
+notify:
+  # Notificação desktop quando uma tarefa precisa de humano.
+  desktop: true
+  # POST JSON opcional (Slack, ntfy, ...).
+  webhook: null
